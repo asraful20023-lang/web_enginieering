@@ -1,0 +1,259 @@
+﻿@model MealWeb.ViewModels.ProfilePageVM
+@using MealWeb.ViewModels
+@{
+    ViewData["Title"] = "Profile";
+    Layout = "_DashboardLayout";
+}
+
+<div class="container">
+    <div class="row justify-content-center mt-4">
+        <div class="col-md-8">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">@TempData["Success"]</div>
+            }
+
+            <!-- Roles & Groups summary -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h6 class="mb-2">Roles</h6>
+                    @if (Model.Roles != null && Model.Roles.Any())
+                    {
+                        foreach (var r in Model.Roles)
+                        {
+                            <span class="badge bg-secondary me-1">@r</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">No roles assigned.</span>
+                    }
+
+                    <hr />
+
+                    <h6 class="mb-2">Group Memberships</h6>
+                    @if (Model.Groups != null && Model.Groups.Any())
+                    {
+                        <ul class="list-group">
+                            @foreach (var g in Model.Groups)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>@g.GroupName</strong>
+                                        @* <div class="small text-muted">Group ID: @g.GroupId</div> *@
+                                        <div class="small">
+                                            @if (g.IsApproved)
+                                            {
+                                                <span class="badge bg-success">Approved</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark">Pending</span>
+                                            }
+                                            @if (g.IsAdmin)
+                                            {
+                                                <span class="badge bg-primary ms-1">Admin</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    @* <div>
+                                        <a asp-controller="Group" asp-action="Index" class="btn btn-sm btn-outline-primary">Open Group</a>
+                                    </div> *@
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="text-muted">You are not a member of any group.</div>
+                    }
+                </div>
+            </div>
+
+            <!-- Profile edit card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">My Profile</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Profile" method="post" id="profileForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input asp-for="Profile.FullName" class="form-control" />
+                            <span asp-validation-for="Profile.FullName" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">User Name</label>
+                            <input asp-for="Profile.UserName" class="form-control" readonly />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input asp-for="Profile.Email" class="form-control" readonly />
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Update Profile</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Change password card (keeps your existing password-strength UI if you added it) -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Change Password</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="ChangePassword" method="post" id="changePasswordForm" novalidate>
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Current Password</label>
+                            <input asp-for="ChangePassword.CurrentPassword" class="form-control" />
+                            <span asp-validation-for="ChangePassword.CurrentPassword" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">New Password</label>
+                            <input asp-for="ChangePassword.NewPassword" class="form-control" id="newPassword" autocomplete="new-password" />
+                            <span asp-validation-for="ChangePassword.NewPassword" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="progress" style="height:8px;">
+                                <div id="pwdStrengthBar" class="progress-bar" role="progressbar" style="width:0%;"></div>
+                            </div>
+                            <small id="pwdStrengthText" class="form-text text-muted">Enter a password</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <ul class="list-unstyled small" id="pwdChecklist">
+                                <li><span id="chkLength" class="text-danger">✖</span> At least 6 characters</li>
+                                <li><span id="chkUpper" class="text-danger">✖</span> At least one uppercase letter (A-Z)</li>
+                                <li><span id="chkNumber" class="text-danger">✖</span> At least one number (0-9)</li>
+                                <li><span id="chkSpecial" class="text-danger">✖</span> At least one special character (!@@#$%^&*)</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Confirm New Password</label>
+                            <input asp-for="ChangePassword.ConfirmNewPassword" class="form-control" id="confirmPassword" autocomplete="new-password" />
+                            <span asp-validation-for="ChangePassword.ConfirmNewPassword" class="text-danger"></span>
+                            <div id="matchMsg" class="small mt-1"></div>
+                        </div>
+
+                        <button type="submit" id="changePwdBtn" class="btn btn-warning">Change Password</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // password strength + checklist + match code
+        (function () {
+            const newPwd = document.getElementById('newPassword');
+            const confirmPwd = document.getElementById('confirmPassword');
+            const strengthBar = document.getElementById('pwdStrengthBar');
+            const strengthText = document.getElementById('pwdStrengthText');
+            const chkLength = document.getElementById('chkLength');
+            const chkUpper = document.getElementById('chkUpper');
+            const chkNumber = document.getElementById('chkNumber');
+            const chkSpecial = document.getElementById('chkSpecial');
+            const matchMsg = document.getElementById('matchMsg');
+            const changeForm = document.getElementById('changePasswordForm');
+
+            if (!newPwd || !confirmPwd) return;
+
+            function scorePassword(p) {
+                let score = 0;
+                if (!p) return score;
+                if (p.length >= 6) score++;
+                if (p.length >= 10) score++;
+                if (/[A-Z]/.test(p)) score++;
+                if (/[0-9]/.test(p)) score++;
+                if (/[^A-Za-z0-9]/.test(p)) score++;
+                return score;
+            }
+
+            function updateStrength(p) {
+                const s = scorePassword(p);
+                const pct = (s / 5) * 100;
+                strengthBar.style.width = pct + '%';
+                if (s <= 1) {
+                    strengthBar.className = 'progress-bar bg-danger';
+                    strengthText.textContent = 'Very weak';
+                } else if (s == 2) {
+                    strengthBar.className = 'progress-bar bg-warning';
+                    strengthText.textContent = 'Weak';
+                } else if (s == 3) {
+                    strengthBar.className = 'progress-bar bg-info';
+                    strengthText.textContent = 'Medium';
+                } else if (s == 4) {
+                    strengthBar.className = 'progress-bar bg-primary';
+                    strengthText.textContent = 'Strong';
+                } else {
+                    strengthBar.className = 'progress-bar bg-success';
+                    strengthText.textContent = 'Very strong';
+                }
+            }
+
+            function updateChecklist(p) {
+                if (p.length >= 6) { chkLength.textContent = '✔'; chkLength.className = 'text-success'; } else { chkLength.textContent = '✖'; chkLength.className = 'text-danger'; }
+                if (/[A-Z]/.test(p)) { chkUpper.textContent = '✔'; chkUpper.className = 'text-success'; } else { chkUpper.textContent = '✖'; chkUpper.className = 'text-danger'; }
+                if (/[0-9]/.test(p)) { chkNumber.textContent = '✔'; chkNumber.className = 'text-success'; } else { chkNumber.textContent = '✖'; chkNumber.className = 'text-danger'; }
+                if (/[^A-Za-z0-9]/.test(p)) { chkSpecial.textContent = '✔'; chkSpecial.className = 'text-success'; } else { chkSpecial.textContent = '✖'; chkSpecial.className = 'text-danger'; }
+            }
+
+            function checkMatch() {
+                const a = newPwd.value || '';
+                const b = confirmPwd.value || '';
+                if (!b) { matchMsg.textContent = ''; return false; }
+                if (a === b) { matchMsg.textContent = 'Passwords match'; matchMsg.className = 'text-success'; return true; }
+                else { matchMsg.textContent = 'Passwords do not match'; matchMsg.className = 'text-danger'; return false; }
+            }
+
+            newPwd.addEventListener('input', function () {
+                const p = newPwd.value;
+                updateStrength(p);
+                updateChecklist(p);
+                checkMatch();
+            });
+
+            confirmPwd.addEventListener('input', function () {
+                checkMatch();
+            });
+
+            changeForm.addEventListener('submit', function (e) {
+                const p = newPwd.value || '';
+                const s = scorePassword(p);
+                const isMatch = (p === (confirmPwd.value || ''));
+                if (s < 3) {
+                    e.preventDefault();
+                    strengthText.textContent = 'Password not strong enough. Try adding numbers, uppercase or special characters.';
+                    strengthText.classList.add('text-danger');
+                    newPwd.focus();
+                    return false;
+                }
+                if (!isMatch) {
+                    e.preventDefault();
+                    matchMsg.textContent = 'Passwords do not match';
+                    matchMsg.className = 'text-danger';
+                    confirmPwd.focus();
+                    return false;
+                }
+                return true;
+            });
+
+            updateStrength(newPwd.value || '');
+            updateChecklist(newPwd.value || '');
+            checkMatch();
+        })();
+    </script>
+}

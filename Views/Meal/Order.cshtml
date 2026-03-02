@@ -1,0 +1,25 @@
+﻿@{
+    bool isExpired = ViewBag.IsExpired;
+    TimeSpan cutOff = ViewBag.CutOff;
+}
+
+<div class="container mt-4">
+    <h3 class="mb-3">আজকের মিল অর্ডার</h3>
+
+    <p class="alert alert-info">
+        আজকের Cut-off Time: <strong>@cutOff.ToString(@"hh\:mm")</strong>
+    </p>
+
+    @if (isExpired)
+    {
+        <div class="alert alert-danger">
+            দুঃখিত! Cut-off Time পেরিয়ে গেছে। আপনি আজ অর্ডার দিতে পারবেন না।
+        </div>
+
+        <button class="btn btn-secondary" disabled>Order Closed</button>
+    }
+    else
+    {
+        <button class="btn btn-success">Place Order</button>
+    }
+</div>

@@ -1,0 +1,430 @@
+﻿@model List<DeliveryRowVM>
+
+@{
+    ViewData["Title"] = "Deliveries - Admin";
+    Layout = "_DashboardLayout";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+    @@media (max-width: 768px) {
+        .btn-del {
+            font-size: 14px;
+            padding: 8px;
+        }
+    }
+</style>
+
+
+<div class="container mt-3">
+
+    <!-- ===== HEADER ===== -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-0">Deliveries — Today's List</h4>
+            <small class="text-muted">
+                Mark which member received lunch / dinner
+            </small>
+        </div>
+
+        <input id="deliveryDate"
+               type="date"
+               class="form-control"
+               style="width:180px"
+               value="@DateTime.UtcNow.AddHours(6).ToString("yyyy-MM-dd")" />
+
+      
+            <a class="btn btn-outline-success"
+               href="/Admin/ExportExcel?date=@DateTime.UtcNow.AddHours(6).ToString("yyyy-MM-dd")">
+                Export Excel
+            </a>
+
+            <a class="btn btn-outline-danger"
+               href="/Admin/ExportPdf?date=@DateTime.UtcNow.AddHours(6).ToString("yyyy-MM-dd")">
+                Export PDF
+            </a>
+        
+
+
+    </div>
+
+
+    <!-- ===== SUMMARY ===== -->
+    <div class="card mt-3">
+        <div class="card-body">
+            <div class="row text-center">
+
+                <div class="col-md-2">
+                    <strong>Lunch Ordered</strong><br />
+                    <span id="sumLunchOrdered" class="badge bg-primary">0</span>
+                </div>
+
+                <div class="col-md-2">
+                    <strong>Lunch Delivered</strong><br />
+                    <span id="sumLunchDelivered" class="badge bg-success">0</span>
+                </div>
+
+                <div class="col-md-2">
+                    <strong>Lunch Left</strong><br />
+                    <span id="sumLunchLeft" class="badge bg-danger">0</span>
+                </div>
+
+                <div class="col-md-2">
+                    <strong>Dinner Ordered</strong><br />
+                    <span id="sumDinnerOrdered" class="badge bg-primary">0</span>
+                </div>
+                <div class="col-md-2">
+                    <strong>Dinner Delivered</strong><br />
+                    <span id="sumDinnerDelivered" class="badge bg-success">0</span>
+                </div>
+                <div class="col-md-2">
+                    <strong>Dinner Left</strong><br />
+                    <span id="sumDinnerLeft" class="badge bg-danger">0</span>
+                </div>
+            </div>
+
+            <hr />
+
+           @*  <small class="fw-bold">Lunch Delivery Progress</small>
+            <div class="progress mb-3">
+                <div id="lunchProgress" class="progress-bar bg-success" style="width:0%">0%</div>
+            </div>
+
+            <small class="fw-bold">Dinner Delivery Progress</small>
+            <div class="progress">
+                <div id="dinnerProgress" class="progress-bar bg-success" style="width:0%">0%</div>
+            </div> *@
+        </div>
+    </div>
+
+
+    
+    <!-- ===== SEARCH ===== -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <input id="searchDelivery"
+                   class="form-control"
+                   placeholder="Search member by username or full name..." />
+        </div>
+    </div>
+
+    <!-- ===== Desktop TABLE ===== -->
+    <div class="card  d-md-block">
+        <div class="table-responsive">
+            <table class="table table-striped mb-0" id="deliveryTable">            
+                <thead class="table-light">
+                      <tr>
+                           <th>#</th>
+                           <th>Name</th>
+                           <th>Ordered L</th>
+                           <th>Ordered D</th>
+                           <th>Delivered L</th>
+                           <th>Delivered D</th>
+                           <th>Lunch Time</th>
+                           <th>Dinner Time</th>
+                           <th>Action</th>
+                      </tr>
+                </thead>
+                <tbody>
+                </tbody>
+                 
+            </table>
+        </div>
+    </div>
+    <!-- ===== MOBILE CARDS ===== -->
+    <div id="deliveryCards" class="d-md-none mt-3"></div>
+    
+
+    @Html.AntiForgeryToken()
+</div>
+
+
+<script>
+    function escapeHtml(text) 
+    {
+      return $('<div>').text(text || '').html();
+    }
+                    let lastDataHash = '';
+                    function getDataHash(list) 
+                    {
+                        return JSON.stringify(list);
+                    }
+
+        function formatTime(dt)
+        {
+            if (!dt) return '';
+            const d = new Date(dt);
+            return d.toLocaleTimeString('en-GB',
+            {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+            function getStatusClass(isOrdered, isDelivered, cutoffHour)
+            {
+                if (!isOrdered) return '';
+                if (isDelivered) return 'table-success';
+
+                const now = new Date();
+                if (now.getHours() >= cutoffHour)
+                {
+                    return 'table-danger'; // late
+                }
+                return 'table-warning'; // pending
+            }
+
+            /* ========= MAIN ========= */
+    (function ()
+    {
+
+        const $date   = $('#deliveryDate');
+        const $tbody  = $('#deliveryTable tbody');
+        const $search = $('#searchDelivery');
+        const token   = $('input[name="__RequestVerificationToken"]').val();
+
+        // ===== LOAD LIST =====
+                //lastDataHash = ''; // force refresh
+                 async function loadListIfChanged()
+                 {
+                        const date = $date.val();
+
+                        const res = await fetch(`/Admin/GetDeliveryList?date=${date}`);
+                        const list = await res.json();
+
+                        const newHash = getDataHash(list);
+
+                        //  data same → do nothing
+                        if (newHash === lastDataHash) {
+                            return;
+                        }
+
+                        //  data changed → update UI
+                        lastDataHash = newHash;
+
+                        renderList(list);        // desktop
+                        renderMobileCards(list); // mobile
+                        updateSummary(list);
+                 }
+
+
+
+
+        // ===== RENDER TABLE =====
+        function renderList(list) {
+            $tbody.empty();
+
+            if (!list || list.length === 0) {
+                $tbody.append(`
+                    <tr>
+                        <td colspan="7" class="text-center text-muted p-3">
+                            No orders for selected date
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+            list.forEach((u, i) =>
+            {
+
+                    const lunchStatus  = getStatusClass(u.orderedLunch, u.deliveredLunch, 14);
+                    const dinnerStatus = getStatusClass(u.orderedDinner, u.deliveredDinner, 21);
+
+                    const rowClass =
+                        lunchStatus === 'table-danger' || dinnerStatus === 'table-danger'
+                            ? 'table-danger'
+                            : lunchStatus === 'table-warning' || dinnerStatus === 'table-warning'
+                                ? 'table-warning'
+                                : 'table-success';
+
+                    const row = `
+                    <tr id="row-${u.userId}" class="${rowClass}">
+                    <td>${i + 1}</td>
+
+                    <td>
+                        <strong>${escapeHtml(u.userName)}</strong>
+                        <div class="small text-muted">${escapeHtml(u.fullName || '')}</div>
+                    </td>
+
+                    <td class="text-center">${u.orderedLunch ? '✔' : ''}</td>
+                    <td class="text-center">${u.orderedDinner ? '✔' : ''}</td>
+
+                    <td class="text-center deliveredL">${u.deliveredLunch ? '✔' : ''}</td>
+                    <td class="text-center deliveredD">${u.deliveredDinner ? '✔' : ''}</td>
+
+                    <td class="text-center text-muted">
+                        ${formatTime(u.lunchDeliveredAt)}
+                    </td>
+
+                    <td class="text-center text-muted">
+                        ${formatTime(u.dinnerDeliveredAt)}
+                    </td>
+
+                    <td>
+                        <button class="btn btn-sm btn-success btn-del"
+                                data-user="${u.userId}" data-lunch="1"
+                                ${(!u.orderedLunch || u.deliveredLunch) ? 'disabled' : ''}>
+                            Lunch
+                        </button>
+
+                        <button class="btn btn-sm btn-success btn-del "
+                                data-user="${u.userId}" data-dinner="1"
+                                ${(!u.orderedDinner || u.deliveredDinner) ? 'disabled' : ''}>
+                            Dinner
+                        </button>
+                    </td>
+                    </tr>`;
+                        $tbody.append(row);
+            });
+
+        }
+
+             // ===== SUMMARY =====
+            function updateSummary(list)
+            {
+                let lunchOrdered = 0, lunchDelivered = 0;
+                let dinnerOrdered = 0, dinnerDelivered = 0;
+
+                list.forEach(u =>
+                {
+                    if (u.orderedLunch) lunchOrdered++;
+                    if (u.deliveredLunch) lunchDelivered++;
+                    if (u.orderedDinner) dinnerOrdered++;
+                    if (u.deliveredDinner) dinnerDelivered++;
+                });
+
+                const lunchLeft = lunchOrdered - lunchDelivered;
+                const dinnerLeft = dinnerOrdered - dinnerDelivered;
+
+                // numbers
+                $('#sumLunchOrdered').text(lunchOrdered);
+                $('#sumLunchDelivered').text(lunchDelivered);
+                $('#sumLunchLeft').text(lunchLeft);
+
+                $('#sumDinnerOrdered').text(dinnerOrdered);
+                $('#sumDinnerDelivered').text(dinnerDelivered);
+                $('#sumDinnerLeft').text(dinnerLeft);
+
+                // progress %
+                const lunchPct = lunchOrdered === 0 ? 0 : Math.round((lunchDelivered / lunchOrdered) * 100);
+                const dinnerPct = dinnerOrdered === 0 ? 0 : Math.round((dinnerDelivered / dinnerOrdered) * 100);
+
+                $('#lunchProgress')
+                    .css('width', lunchPct + '%')
+                    .text(lunchPct + '%');
+
+                $('#dinnerProgress')
+                    .css('width', dinnerPct + '%')
+                    .text(dinnerPct + '%');
+            }
+
+
+            // ===== MARK DELIVERED =====
+            $('#deliveryTable').on('click', '.btn-del', function ()
+            {
+
+                const userId = $(this).data('user');
+                const lunch  = $(this).data('lunch') ? true : false;
+                const dinner = $(this).data('dinner') ? true : false;
+
+                fetch('/Group/MarkDelivered',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body:
+                        `__RequestVerificationToken=${token}` +
+                        `&userId=${userId}` +
+                        `&lunch=${lunch}` +
+                        `&dinner=${dinner}`
+                })
+                .then(r => r.json())
+                .then(d =>
+                 {
+                    if (d.success)
+                    {
+                        Swal.fire({
+                            toast: true,
+                            icon: 'success',
+                            title: 'Recorded',
+                            timer: 1200,
+                            showConfirmButton: false
+                        });
+                            loadListIfChanged();
+
+                    }
+                 });
+            });
+
+
+        // ===== SEARCH =====
+        $search.on('input', function ()
+        {
+            const q = $(this).val().toLowerCase();
+            $('#deliveryTable tbody tr').each(function () {
+                $(this).toggle($(this).text().toLowerCase().includes(q));
+            });
+        });
+
+        $('#refreshBtn').click(loadListIfChanged);
+        $date.change(loadListIfChanged);
+
+        loadListIfChanged();
+
+         })();
+
+        function renderMobileCards(list) {
+        const $cards = $('#deliveryCards');
+        $cards.empty();
+
+        if (!list || list.length === 0) {
+            $cards.append(`
+                <div class="text-center text-muted p-3">
+                    No orders for selected date
+                </div>
+            `);
+            return;
+        }
+
+        list.forEach(u => {
+            const card = `
+            <div class="card mb-2 shadow-sm">
+                <div class="card-body p-2">
+
+                    <strong>${escapeHtml(u.userName)}</strong><br/>
+                    <small class="text-muted">${escapeHtml(u.fullName || '')}</small>
+
+                    <div class="mt-2">
+                        <span class="badge bg-${u.orderedLunch ? 'primary' : 'secondary'}">Lunch</span>
+                        <span class="badge bg-${u.orderedDinner ? 'primary' : 'secondary'}">Dinner</span>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-2">
+                        <button class="btn btn-sm btn-success flex-fill btn-del"
+                            data-user="${u.userId}" data-lunch="1"
+                            ${(!u.orderedLunch || u.deliveredLunch) ? 'disabled' : ''}>
+                            Lunch
+                        </button>
+
+                        <button class="btn btn-sm btn-success flex-fill btn-del"
+                            data-user="${u.userId}" data-dinner="1"
+                            ${(!u.orderedDinner || u.deliveredDinner) ? 'disabled' : ''}>
+                            Dinner
+                        </button>
+                    </div>
+
+                </div>
+            </div>`;
+            $cards.append(card);
+        });
+    }
+        setInterval(() => {
+        loadListIfChanged();
+    }, 15000); // 15 seconds
+
+
+</script>
+

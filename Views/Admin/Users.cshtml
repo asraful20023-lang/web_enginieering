@@ -1,0 +1,50 @@
+﻿@model List<MealWeb.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
+
+<div class="container mt-4">
+    <h2 class="mb-4 fw-bold text-center">User Management</h2>
+
+    <table id="usersTable" class="table table-bordered table-striped text-center align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>User Name</th>
+                <th>Email</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+    </table>
+    <div>
+            View Report
+        </a>
+
+    </div>
+</div>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- DataTables -->
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $('#usersTable').DataTable({
+            processing: true,
+            serverSide: true,
+            ajax: {
+                url: '/Admin/GetUsers',
+                type: 'POST'
+            },
+            columns: [
+                { data: 'userName' },
+                { data: 'email' },
+                { data: 'actions', orderable: false }
+            ]
+        });
+    });
+</script>

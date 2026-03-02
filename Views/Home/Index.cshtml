@@ -1,0 +1,97 @@
+﻿@using MealWeb.Data
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+
+@{
+    var user = await UserManager.GetUserAsync(User);
+}
+
+<style>
+    body {
+        background: #f7f9fc;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .dash-card {
+        background: white;
+        padding: 30px;
+        border-radius: 14px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.10);
+        transition: 0.3s ease-in-out;
+    }
+
+        .dash-card:hover {
+            box-shadow: 0 8px 28px rgba(0,0,0,0.14);
+        }
+
+    .profile-menu {
+        min-width: 180px;
+    }
+
+    .menu-btn {
+        background: #0d6efd;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+        .menu-btn:hover {
+            background: #0b5ed7;
+        }
+
+    .group-btn {
+        padding: 12px 28px;
+        font-size: 15px;
+        border-radius: 10px;
+        font-weight: 600;
+    }
+</style>
+
+<!-- HEADER CARD -->
+<div class="dash-card mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+
+        <div>
+            <h2 class="fw-bold mb-1"> Welcome, @user.FullName</h2>
+            <p class="text-muted">Manage all your meals, groups & history from one place.</p>
+        </div>
+
+        <!-- MENU DROPDOWN -->
+        <div class="dropdown text-end">
+            <button class="menu-btn dropdown-toggle" data-bs-toggle="dropdown">
+                Menu ☰
+            </button>
+
+            <ul class="dropdown-menu shadow profile-menu">
+                <li><a class="dropdown-item" href="/Account/Profile"> My Profile</a></li>
+                <li><a class="dropdown-item" href="/Home/Help"> Help</a></li>
+                <li><a class="dropdown-item" href="/Settings"> Settings</a></li>
+                <li><a class="dropdown-item" asp-controller="Group" asp-action="Create">Create group</a></li>
+
+                <li><hr class="dropdown-divider"></li>
+
+               
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- GROUP ACTIONS -->
+<div class="dash-card">
+    <h4 class="fw-bold mb-3">Group Actions </h4>
+
+    <div class="d-flex gap-3 flex-wrap">
+
+      
+
+        <a asp-controller="Group" asp-action="Index"
+           class="btn btn-primary group-btn">
+             Go to My Groups
+        </a>
+
+    </div>
+
+  
+</div>

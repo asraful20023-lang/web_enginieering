@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - MealWeb</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+    <style>
+        body {
+            background: #f4f6f9;
+            font-family: 'Segoe UI', sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container mt-5">
+        @RenderBody()   
+    </div>
+
+    <footer class="border-top py-4 mt-5 bg-light">
+
+         <div class="container">
+                <div class="row">
+
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <h5 class="fw-bold text-dark">MealWeb</h5>
+                            <p class="text-muted small">
+                                Your personal meal management solution. Simplify group dining and expenses.
+                            </p>
+                            <p class="text-muted mb-0 small">
+                                © @DateTime.Now.Year MealWeb — All Rights Reserved.
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="row">
+                                <div class="col-6 col-sm-4">
+                                    <h6 class="text-uppercase fw-bold mb-3">Company</h6>
+                                    <ul class="list-unstyled">
+                                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none small">About Us</a></li>
+                                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none small">Careers</a></li>
+                                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none small">Blog</a></li>
+                                    </ul>
+                                </div>
+
+                                <div class="col-6 col-sm-4">
+                                    <h6 class="text-uppercase fw-bold mb-3">Support</h6>
+                                    <ul class="list-unstyled">
+                                        <li class="mb-2"><a href="/Home/Help" class="text-muted text-decoration-none small">Help Center</a></li>
+                                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none small">Contact Us</a></li>
+                                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none small">Privacy Policy</a></li>
+                                    </ul>
+                                </div>
+
+                                <div class="col-12 col-sm-4 mt-3 mt-sm-0">
+                                    <ol>
+                                        <h6 class="text-uppercase fw-bold mb-3">Connect Us</h6>
+                                    </ol>
+                                    <ol>
+                                        <a href="https://www.facebook.com/limon.mahbub.31" class="text-muted me-3"><i class="fab fa-facebook-f">facebook</i></a>
+                                    </ol>
+                                    <ol>
+                                        <a href="#" class="text-muted me-3"><i class="fab fa-twitter">twitter</i></a>
+                                    </ol>
+                                    <ol>
+                                        <a href="#" class="text-muted"><i class="fab fa-instagram">instagram</i></a>
+                                    </ol>
+                                    <ol>
+                                        <a href="#" class="text-muted"><i class="fab fa-instagram">youtube</i></a>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+        
+
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+﻿@model List<ReceivedMeal>
+
+<h3>Delivery Report</h3>
+<p>Date: @DateTime.Now.ToString("dd MMM yyyy HH:mm")</p>
+
+<table border="1" width="100%" cellspacing="0">
+    <tr>
+        <th>User</th>
+        <th>Lunch</th>
+        <th>Lunch Time</th>
+        <th>Dinner</th>
+        <th>Dinner Time</th>
+    </tr>
+
+    @foreach (var r in Model)
+    {
+        <tr>
+            <td>@r.User.UserName</td>
+            <td>@(r.LunchReceived ? "✔" : "")</td>
+            <td>@r.LunchDeliveredAt?.ToString("HH:mm")</td>
+            <td>@(r.DinnerReceived ? "✔" : "")</td>
+            <td>@r.DinnerDeliveredAt?.ToString("HH:mm")</td>
+        </tr>
+    }
+</table>

@@ -1,0 +1,294 @@
+﻿@model MonthlyMealReportVM
+
+@{
+    ViewData["Title"] = "Meal History";
+}
+
+<div class="container-fluid">
+    <!-- Header Card -->
+    <div class="card shadow-sm mb-4 rounded-4">
+        <div class="card-body">
+            <h2 class="mb-3">
+                <i class="bi bi-calendar-event"></i>
+                Meal History - <span class="text-primary">@Model.SelectedMonthName @Model.SelectedYear</span>
+            </h2>
+            <p class="text-muted mb-0">
+                <strong>Group:</strong> @Model.GroupName
+            </p>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card shadow-sm mb-4 rounded-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label for="monthSelect" class="form-label fw-bold">
+                        <i class="bi bi-calendar-month"></i> Select Month
+                    </label>
+                    <select id="monthSelect"
+                            name="month"
+                            class="form-select form-select-sm"
+                            onchange="updatePreview()">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m"
+                                    selected="@(m == Model.SelectedMonth ? "selected" : "")">
+                                @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="yearSelect" class="form-label fw-bold">
+                        <i class="bi bi-calendar2-year"></i> Select Year
+                    </label>
+                    <select id="yearSelect"
+                            name="year"
+                            class="form-select form-select-sm"
+                            onchange="updatePreview()">
+                        @for (int y = Model.MinYear; y <= Model.MaxYear; y++)
+                        {
+                            <option value="@y"
+                                    selected="@(y == Model.SelectedYear ? "selected" : "")">
+                                @y
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> View Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100 border-left border-info rounded-3">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Total Members</h6>
+                    <h2 class="fw-bold text-info">@Model.Members.Count</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100 border-left border-success rounded-3">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Total Meals</h6>
+                    <h2 class="fw-bold text-success">@Model.OverallTotal</h2>
+                    <small class="text-muted">
+                         Lunch: @Model.TotalLunchCount |
+                         Dinner: @Model.TotalDinnerCount
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100 border-left border-warning rounded-3">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase fw-bold">Average per Member</h6>
+                    <h2 class="fw-bold text-warning">
+                        @(Model.Members.Any() ? Math.Round((decimal)Model.OverallTotal / Model.Members.Count, 2) : 0)
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Table -->
+    <div class="card shadow-sm mb-4 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover table-sm mb-0">
+                    <thead class="table-dark sticky-top">
+                        <tr>
+                            <th class="position-sticky" style="left: 0; z-index: 10;">
+                                <i class="bi bi-person"></i> Member
+                            </th>
+                            @for (int day = 1; day <= Model.DaysInMonth; day++)
+                            {
+                                <th class="text-center" style="width: 40px;">
+                                    <small>@day</small>
+                                </th>
+                            }
+                            <th class=" text-white text-center">
+                                <small> Lunch</small>
+                            </th>
+                            <th class=" text-white text-center">
+                                <small> Dinner</small>
+                            </th>
+                            <th class="bg-success text-white text-center fw-bold">
+                                <small>Total</small>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Members.Any())
+                        {
+                            @foreach (var member in Model.Members)
+                            {
+                                <tr>
+                                    <td class="fw-bold position-sticky" style="left: 0; z-index: 9; background-color: #f8f9fa;">
+                                        <div>@member.MemberName</div>
+                                        @if (!string.IsNullOrEmpty(member.Email))
+                                        {
+                                            <small class="text-muted d-block">@member.Email</small>
+                                        }
+                                    </td>
+
+                                    @for (int day = 1; day <= Model.DaysInMonth; day++)
+                                    {
+                                        <td class="text-center">
+                                            @{
+                                                int count = member.DailyMeals.ContainsKey(day) ? member.DailyMeals[day] : 0;
+                                                string badgeClass = count switch
+                                                {
+                                                    0 => "badge bg-secondary",
+                                                    1 => "badge bg-info",
+                                                    2 => "badge bg-success",
+                                                    _ => "badge bg-secondary"
+                                                };
+                                                string badgeText = count switch
+                                                {
+                                                    0 => "-",
+                                                    1 => "1",
+                                                    2 => "2",
+                                                    _ => "0"
+                                                };
+                                            }
+                                            <span class="@badgeClass">@badgeText</span>
+                                        </td>
+                                    }
+
+                                    <td class="text-center fw-bold bg-light">
+                                        @member.LunchTotal
+                                    </td>
+                                    <td class="text-center fw-bold bg-light">
+                                        @member.DinnerTotal
+                                    </td>
+                                    <td class="text-center fw-bold bg-success bg-opacity-10">
+                                        <span class="badge bg-danger">@member.Total</span>
+                                    </td>
+                                </tr>
+                            }
+
+                            <!-- Overall Totals Row -->
+                            <tr class="table-dark fw-bold">
+                                <td class="position-sticky" style="left: 0; z-index: 9;">
+                                     TOTALS
+                                </td>
+
+                                @for (int day = 1; day <= Model.DaysInMonth; day++)
+                                {
+                                    <td class="text-center">
+                                        @{
+                                            int dayTotal = Model.Members.Sum(m =>
+                                            m.DailyMeals.ContainsKey(day) ? m.DailyMeals[day] : 0);
+                                        }
+                                        <span class="badge ">@dayTotal</span>
+                                    </td>
+                                }
+
+                                <td class="text-center  text-white">
+                                    @Model.TotalLunchCount
+                                </td>
+                                <td class="text-center  text-white">
+                                    @Model.TotalDinnerCount
+                                </td>
+                                <td class="text-center bg-success text-white">
+                                    @Model.OverallTotal
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="@(Model.DaysInMonth + 4)" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox" style="font-size: 3rem; opacity: 0.5;"></i>
+                                    <p class="mt-3 mb-0">No meal records found for @Model.SelectedMonthName @Model.SelectedYear</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Buttons -->
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <a asp-action="DownloadPdf"
+           asp-route-month="@Model.SelectedMonth"
+           asp-route-year="@Model.SelectedYear"
+           class="btn btn-danger"
+           title="Export as PDF (Landscape)">
+            <i class="bi bi-file-pdf"></i> Download PDF
+        </a>
+
+        <a asp-action="DownloadExcel"
+           asp-route-month="@Model.SelectedMonth"
+           asp-route-year="@Model.SelectedYear"
+           class="btn btn-success"
+           title="Export as Excel with formatting">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Download Excel
+        </a>
+    </div>
+</div>
+
+<style>
+    .border-left {
+        border-left: 4px solid !important;
+    }
+
+    .border-info {
+        border-left-color: #0dcaf0 !important;
+    }
+
+    .border-success {
+        border-left-color: #198754 !important;
+    }
+
+    .border-warning {
+        border-left-color: #ffc107 !important;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .sticky-top {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    /* Responsive table scrolling */
+    @@media (max-width: 768px) {
+        .table-responsive {
+            font-size: 0.85rem;
+        }
+
+        .table th, .table td {
+            padding: 0.4rem 0.3rem !important;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function updatePreview() {
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+            // Optional: Update URL preview or show loading state
+            console.log(`Preparing to view: Month=${month}, Year=${year}`);
+        }
+    </script>
+}

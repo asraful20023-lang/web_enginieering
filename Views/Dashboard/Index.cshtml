@@ -1,0 +1,418 @@
+﻿
+@model MealWeb.ViewModels.DashboardVM
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_DashboardLayout";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.0/signalr.min.js"></script>
+
+<div class="container-fluid">
+
+    <!-- ================= USER INTRO ================= -->
+    <div class="card shadow-sm mb-4 rounded-4 p-3 border-primary">
+        <div class="d-flex align-items-center">
+            <div>
+                <h4 class="fw-bold mb-0">Welcome, @Model.UserName</h4>
+                <small class="text-muted">Group: @Model.GroupName</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOP STATS ================= -->
+    <div class="row g-3 mb-4">
+
+        <!-- Today Meals -->
+         @if (!Model.IsAdmin)
+        {
+         <div class="col-md-4">
+            <div class="card shadow-sm mb-4 rounded-4 h-100 border-primary">
+                    <div class="card-header bg-primary text-white rounded-1">
+
+                        <h5>  Your Meals Today</h5>
+                    </div>
+
+                <h2 class="fw-bold">@Model.TodayTotalMeal</h2>
+                <div class="text-muted">
+                    Lunch: @Model.TodayLunch <br />
+                    Dinner: @Model.TodayDinner
+                </div>
+            </div>
+        </div> 
+         }
+
+        <!-- Cutoff -->
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4 rounded-4 h-100 border-primary">
+                <div class="card-header bg-primary text-white">
+                   
+                    <h5>  Meal Cut-off Time</h5>
+                </div>
+                
+
+                <h4 class="fw-bold">@Model.CutOffTime</h4>
+                <span class="badge @(Model.IsMealTimeClosed ? "bg-danger" : "bg-success")">
+                    @(Model.IsMealTimeClosed ? "Closed" : "Open")
+                </span>
+            </div>
+        </div>
+
+
+
+
+
+         @if (Model.IsAdmin)
+         {
+
+              <div class="col-md-4">
+           
+                    <div class="card shadow-sm mb-4 rounded-4 h-100 border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <h5>  Meal Cut-off Time</h5>
+                         
+
+                           @*  <p class="small text-muted">Current: <strong>@Model.CutOffTime.IsString(@"hh\:mm")</strong> (BD time)</p> *@
+
+
+                        </div>
+
+
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <h6>Current Cut-off Time</h6>
+                                   @*  <p class="small text-muted">
+                                        <strong>@Model.CutOffTime</strong> (Bangladesh Time)
+                                    </p> *@
+                                    <p class="small text-muted">
+                                        <strong id="currentCutoff">@Model.CutOffTime</strong> (Bangladesh Time)
+                                    </p>
+                                </div>
+
+                            </div>
+                            <div class="col-md-6">
+                                    <form method="post" asp-controller="Group" asp-action="SetCutOff" class="row g-2"> 
+                          
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="groupId" value="@Model.GroupId" />
+                                    <div class="col">
+                                        <input name="cutOff" type="time" class="form-control form-control-sm" value="@Model.CutOffTime" required />
+                                    </div>
+                                    <div class="col-auto">
+                                        <button class="btn btn-success btn-sm">Update Cut-off</button>
+                                    </div>
+                                </form>
+
+
+                            </div>
+                            
+                        </div>
+                    </div>
+   
+              </div>
+        }
+
+        <!-- Members + Admin quick-give controls -->
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3 rounded-4 h-100 border-primary">
+                <small class="text-primary">Give meal</small>
+
+                @if (!Model.IsMealTimeClosed)
+                {
+                    <div class="d-flex gap-2 mt-2">
+                        <form method="post" asp-controller="Meal" asp-action="GiveMeal" class="d-inline w-100">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="type" value="lunch" />
+                            <button type="submit" class="btn btn-sm btn-primary w-100">Give Lunch</button>
+                        </form>
+
+                        <form method="post" asp-controller="Meal" asp-action="GiveMeal" class="d-inline w-100">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="type" value="dinner" />
+                            <button type="submit" class="btn btn-sm btn-primary w-100">Give Dinner</button>
+                        </form>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-2">
+                        <form method="post" asp-controller="Meal" asp-action="CancelMeal" class="d-inline w-100">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="type" value="lunch" />
+                            <button type="submit" class="btn btn-outline-danger w-100">Cancel Lunch</button>
+                        </form>
+
+                        <form method="post" asp-controller="Meal" asp-action="CancelMeal" class="d-inline w-100">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="type" value="dinner" />
+                            <button type="submit" class="btn btn-outline-danger w-100">Cancel Dinner</button>
+                        </form>
+                        <form method="post" asp-controller="Meal" asp-action="CancelMeal" class="d-inline w-100">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="type" value="both" />
+                            <button type="submit" class="btn btn-outline-danger w-100">Both Cancel</button>
+                        </form>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning mt-3 mb-0">
+                        Meal time is closed — you cannot give meals now.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+
+        <!-- ================= ADMIN PANEL / DELIVERIES QUICK LINK ================= -->
+        @if (Model.IsAdmin)
+        {
+            <div class="card shadow-sm mb-4 rounded-4 border-danger">
+                <div class="card-body d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="fw-bold text-danger mb-3"> Deliveries Dashboard</h5>
+                        <p>Total Members: <strong>@Model.TotalMembers</strong></p>
+                        <p>Today Lunch: <strong>@Model.TodayTotalLunch</strong></p>
+                        <p>Today Dinner: <strong>@Model.TodayTotalDinner</strong></p>
+                    </div>
+
+                    <div class="text-end">
+                        <a asp-controller="Admin" asp-action="Deliveries" class="btn btn-primary btn-sm mb-2">
+                            <i class="bi"></i> Open Deliveries
+                        </a>
+                        <br />
+                        <a asp-controller="Admin" asp-action="MealHistory" class="btn btn-info btn-sm">
+                            <i class="bi "></i> Meal History
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- ================= TODAY SUMMARY TABLE (shows who ordered today) ================= -->
+        @if (Model.IsAdmin)
+        {
+            <div class="card shadow-sm rounded-4">
+                <div class="card-header bg-primary text-white rounded-top-4 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"> Today's Group Meal Summary</h5>
+                    <small class="text-white-50">Only approved members' orders are shown</small>
+                </div>
+
+                <div class="card-body p-0">
+                    <table class="table table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px">#</th>
+                                <th>User</th>
+                                <th style="width:120px" class="text-center"> Lunch</th>
+                                <th style="width:120px" class="text-center"> Dinner</th>
+                            </tr>
+                        </thead>
+                        <tbody id="today-ordered-body">
+                            @{
+                                var ordered = Model.TodayMembers ?? new List<MealWeb.ViewModels.MemberMealVM>();
+                                if (ordered.Any())
+                                {
+                                    int i = 1;
+                                    foreach (var m in ordered)
+                                    {
+                                        <tr id="row-@m.UserId">
+                                            <td>@i</td>
+                                            <td>
+                                                <strong>@m.UserName</strong>
+                                                @if (!string.IsNullOrEmpty(m.Email))
+                                                {
+                                                    <div class="small text-muted">@m.Email</div>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                @if (m.Lunch)
+                                                {
+                                                    <span class="badge bg-success">✔️ Yes</span>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                @if (m.Dinner)
+                                                {
+                                                    <span class="badge bg-info">✔️ Yes</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        i++;
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-3">
+                                            <i class="bi bi-inbox"></i> No meal records for today.
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+
+
+
+        
+
+    
+
+       
+    
+
+
+      @section Scripts {
+    <script>
+        (function () {
+            // reload today's orders (for group) - calls Dashboard/GetTodayOrders
+            async function reloadTodayOrders() {
+                try {
+                    const res = await fetch('/Dashboard/GetTodayOrders', { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const list = await res.json();
+                    const tbody = document.getElementById('today-ordered-body');
+                    tbody.innerHTML = '';
+
+                    if (!list || list.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No meal records for today.</td></tr>';
+                        return;
+                    }
+
+                    let i = 1;
+                    for (const u of list) {
+                        const tr = document.createElement('tr');
+                        tr.id = 'row-' + u.userId;
+                        tr.innerHTML = `<td>${i}</td>
+                                        <td>${escapeHtml(u.userName)}${u.email ? '<div class="small text-muted">' + escapeHtml(u.email) + '</div>' : ''}</td>
+                                        <td class="text-center">${u.lunch ? '✔️' : ''}</td>
+                                        <td class="text-center">${u.dinner ? '✔️' : ''}</td>`;
+                        tbody.appendChild(tr);
+                        i++;
+                    }
+                } catch (e) {
+                    console.error('reloadTodayOrders error', e);
+                }
+            }
+
+            function escapeHtml(s) {
+                if (!s) return '';
+                return String(s).replace(/[&<>"'`=\/]/g, function (c) {
+                    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','/':'&#x2F;','`':'&#x60;','=':'&#x3D;'}[c];
+                });
+            }
+
+            // SignalR: subscribe to mealsHub updates for this group (helps live UI refresh)
+            var groupId = '@(Model.GroupId?.ToString() ?? "")';
+            if (groupId) {
+                const conn = new signalR.HubConnectionBuilder()
+                    .withUrl('/mealsHub')
+                    .withAutomaticReconnect()
+                    .build();
+
+                conn.start().then(function () {
+                    conn.invoke('JoinGroup', 'group-' + groupId).catch(console.error);
+                }).catch(function (err) {
+                    console.error('SignalR start failed:', err.toString());
+                });
+
+                conn.on('MealUpdated', function (payload) {
+                    reloadTodayOrders();
+                });
+
+                // optional: if server sends a different event name
+                conn.on('MealAdded', function (payload) {
+                    reloadTodayOrders();
+                });
+            }
+
+            // initial load
+            document.addEventListener('DOMContentLoaded', function () {
+                reloadTodayOrders();
+            });
+
+            // also poll as fallback
+            setInterval(reloadTodayOrders, 20000);
+
+
+
+
+
+
+                        // ==========================================
+            // Update Cut Off Time Function
+            // ==========================================
+            function updateTime() {
+                // ইনপুট ফিল্ড থেকে নতুন সময় নেওয়া হচ্ছে
+                const newTime = document.getElementById('cutOffInput').value;
+                // মডেল থেকে গ্রুপ আইডি নেওয়া হচ্ছে
+                const gid = '@Model.GroupId';
+
+                if (!newTime) {
+                    Swal.fire('Error', 'অনুগ্রহ করে একটি সঠিক সময় সিলেক্ট করুন', 'error');
+                    return;
+                }
+
+                // লোডিং দেখানো হচ্ছে
+                Swal.fire({
+                    title: 'Updating...',
+                    didOpen: () => { Swal.showLoading(); }
+                });
+
+                // AJAX কল শুরু
+                $.ajax({
+                    url: '/Dashboard/UpdateCutOff', // URL নিশ্চিত করুন
+                    type: 'POST',
+                    data: {
+                        groupId: gid,
+                        cutOff: newTime,
+                        // সিকিউরিটির জন্য অ্যান্টি-ফোরজারি টোকেন
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            Swal.fire({
+                                title: 'সফল হয়েছে!',
+                                text: 'মিলের কাট-অফ টাইম আপডেট হয়েছে: ' + res.time,
+                                icon: 'success',
+                                timer: 2000,
+                                showConfirmButton: false
+                            }).then(() => {
+                                location.reload(); // পেজ রিফ্রেশ
+                            });
+                        }
+                    },
+                    error: function (err) {
+                        console.error(err);
+                        let msg = "আপডেট ব্যর্থ হয়েছে।";
+                        if(err.status === 403 || err.status === 401) {
+                            msg = "আপনার এই গ্রুপে এডমিন পারমিশন নেই।";
+                        }
+                        Swal.fire('Error', msg, 'error');
+                    }
+                });
+            }
+
+
+
+
+
+
+
+
+
+
+
+
+
+        })();
+    </script>
+
+}

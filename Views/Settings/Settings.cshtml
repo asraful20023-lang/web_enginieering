@@ -1,0 +1,22 @@
+﻿@using MealWeb.Setting
+
+@{
+    ViewBag.Title = "Cut-off Time Settings";
+}
+
+<div class="container mt-4">
+    <h3 class="mb-3">Set Cut-off Time</h3>
+
+    @if (TempData["msg"] != null)
+    {
+        <div class="alert alert-success">@TempData["msg"]</div>
+    }
+
+    <form method="post" class="card p-4 shadow-sm">
+        <label class="form-label">Cut-off Time (Example: 11:00 AM)</label>
+        <input type="time" name="CutOffTime" class="form-control"
+               value="@Model.CutOffTime.ToString(@"hh\:mm")" required />
+
+        <button type="submit" class="btn btn-primary mt-3">Save</button>
+    </form>
+</div>

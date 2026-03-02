@@ -1,0 +1,63 @@
+﻿@model MealWeb.ViewModels.LoginVM
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_Layout";
+}
+
+<div class="container d-flex justify-content-center mt-5">
+    <div class="card shadow p-4" style="width: 400px;">
+        <h3 class="text-center mb-3 text-primary">Please Login</h3>
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input asp-for="Email" class="form-control" placeholder="Enter Email" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input asp-for="Password" type="password" class="form-control" placeholder="Enter Password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+           
+
+            <button type="submit" class="btn btn-primary w-100">Log In</button>
+        </form>
+
+        @if (TempData["LoginDebug"] != null)
+        {
+            <div class="alert alert-info mt-3">
+                <strong>Debug:</strong> @TempData["LoginDebug"]
+            </div>
+        }
+
+        <div class="text-center mt-3">
+            <small>
+                Don't have an account?
+                <a asp-controller="Account" asp-action="Register" class="text-primary">Register</a>
+            </small>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (TempData["LogoutSuccess"] != null)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: '@TempData["LogoutSuccess"]',
+                timer: 1500,
+                showConfirmButton: false
+            });
+        </script>
+    }
+}

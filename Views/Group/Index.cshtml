@@ -1,0 +1,424 @@
+﻿@model Group
+
+@{
+    ViewData["Title"] = "My Group";
+    Layout = "_DashboardLayout";
+    var currentUserId = ViewContext.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    // var currentUserMember = Model.Members.FirstOrDefault(m => m.UserId == currentUserId);
+    var currentUserMember = Model.Members?
+    .FirstOrDefault(m => m.UserId == currentUserId && m.IsApproved);
+    bool isCurrentUserAdmin = currentUserMember?.IsAdmin ?? false;
+}
+
+<div class="container-fluid mt-4">
+
+    <!-- গ্রুপ তথ্য -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="card-title">@Model.GroupName</h2>
+            <p class="text-muted">Total Members: <strong>@Model.Members.Count(m => m.IsApproved)</strong></p>
+            @if (isCurrentUserAdmin)
+            {
+                <span class="badge bg-success">You are an Admin</span>
+            }
+        </div>
+    </div>
+
+    <!-- Add Member Section - শুধু admin দেখবে -->
+    @if (isCurrentUserAdmin)
+    {
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Add New Member</h5>
+            </div>
+            <div class="card-body">
+                <form>
+                    <div class="input-group">
+                        <input type="text" id="searchUser" class="form-control"
+                               placeholder="Search by username or email..." autocomplete="off" />
+                        <button class="btn btn-primary" type="button" id="addMemberBtn" disabled>Add Member</button>
+                    </div>
+                    <div id="searchResults" class="mt-2"></div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <!-- মেম্বার লিস্ট টেবিল -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Group Members</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>User Name</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Members != null && Model.Members.Any())
+                    {
+                        int counter = 1;
+                        @* @foreach (var member in Model.Members.OrderBy(m => m.User.UserName)) *@
+                        @foreach (var member in Model.Members
+                                            .Where(m => m.IsApproved)
+                                            .OrderBy(m => m.User.UserName))
+                        {
+                            <tr>
+                                <td>@counter</td>
+                                <td><strong>@member.User.UserName</strong>
+                                    @if (member.IsAdmin)
+                                    {
+                                    
+                                        <span class="badge bg-success ms-2">Admin</span>
+                                    }
+
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Member</span>
+                                    }
+                                
+                                </td>
+                                <td>@member.User.FullName</td>
+                                <td>@member.User.Email</td>
+
+
+                                <!-- Actions Column -->
+                                <td class="text-center">
+                                    @if (isCurrentUserAdmin)
+                                    {
+                                        @if (member.UserId != currentUserId)
+                                        {
+                                            <div class="btn-group" role="group">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                        data-bs-toggle="dropdown" aria-expanded="false" title="More actions">
+                                                    <i class="bi bi-three-dots"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    @if (!member.IsAdmin)
+                                                    {
+                                                        <!-- Make Admin বাটন -->
+                                                        <li>
+                                                            <a class="dropdown-item text-primary btn-make-admin"
+                                                               href="#"
+                                                               data-userid="@member.UserId"
+                                                               data-groupid="@Model.Id"
+                                                               data-username="@member.User.UserName">
+                                                                <i class="bi "></i> Make Admin
+                                                            </a>
+                                                        </li>
+                                                        <li><hr class="dropdown-divider"></li>
+                                                    }
+                                                    else
+                                                    {
+                                                        <!-- Demote Admin বাটন -->
+                                                        <li>
+                                                            <a class="dropdown-item text-warning btn-demote-admin"
+                                                               href="#"
+                                                               data-userid="@member.UserId"
+                                                               data-groupid="@Model.Id"
+                                                               data-username="@member.User.UserName">
+                                                                <i class="bi "></i> Remove Admin Role
+                                                            </a>
+                                                        </li>
+                                                        <li><hr class="dropdown-divider"></li>
+                                                    }
+
+                                                    <!-- Remove Member বাটন -->
+                                                    <li>
+                                                        <a class="dropdown-item text-danger btn-remove-member"
+                                                           href="#"
+                                                           data-userid="@member.UserId"
+                                                           data-groupid="@Model.Id"
+                                                           data-username="@member.User.UserName">
+                                                            <i class="bi "></i> Remove Member
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <!-- নিজের জন্য -->
+                                            <span class="badge bg-info">You (Admin)</span>
+                                        }
+                                    }
+                                    else if (member.UserId == currentUserId)
+                                    {
+                                        <!-- নিজে শুধু leave বাটন দেখতে পারবে -->
+                                        <button class="btn btn-sm btn-danger btn-leave-group"
+                                                data-groupid="@Model.Id">
+                                            <i class="bi "></i> Leave
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                            counter++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No members found
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @Html.AntiForgeryToken()
+</div>
+
+@section Scripts {
+    <script>
+        const token = $('input[name="__RequestVerificationToken"]').val();
+        const groupId = '@Model.Id';  // string হিসেবে পাঠাও
+
+        // ✅ **Search Users**
+        $('#searchUser').on('input', async function() {
+            const q = $(this).val().trim();
+
+            if (q.length < 2) {
+                $('#searchResults').empty();
+                $('#addMemberBtn').prop('disabled', true);
+                return;
+            }
+
+            try {
+   
+
+                const response = await fetch(`/Group/SearchUsers?q=${encodeURIComponent(q)}&groupId=${groupId}`);
+                const users = await response.json();
+
+                const resultsHtml = users.map(user => `
+                    <div class="p-2 border-bottom" style="cursor: pointer;" data-user-id="${user.id}">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>${escapeHtml(user.userName)}</strong>
+                                <br/>
+                                <small class="text-muted">${escapeHtml(user.fullName || '')}</small>
+                                <br/>
+                                <small class="text-secondary">${escapeHtml(user.email)}</small>
+                            </div>
+                            ${user.alreadyInThisGroup ? `
+                                <div>
+                                    <span class="badge bg-success" style="align-self: center;">Already a member</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+
+                $('#searchResults').html(resultsHtml || '<div class="p-2 text-muted">No users found</div>');
+
+                $('#searchResults').off('click', '[data-user-id]').on('click', '[data-user-id]', function() {
+
+
+                            const userId = String($(this).data('user-id'));
+                            const userData = users.find(u => String(u.id) === userId);
+
+                    if (userData.alreadyInThisGroup) {
+                        Swal.fire('Info', 'This user is already a member of this group.', 'info');
+                        return;
+                    }
+
+                    $('#searchUser').val(userData.userName + ' (' + userData.email + ')');
+                    $('#searchResults').empty();
+                    $('#addMemberBtn').prop('disabled', false).data('user-id', userId);
+                });
+
+            } catch (error) {
+                console.error('Search error:', error);
+                $('#searchResults').html('<div class="p-2 text-danger">Error searching users</div>');
+            }
+        });
+
+        // ✅ **Add Member Button**
+        $('#addMemberBtn').on('click', async function() {
+            const userId = $(this).data('user-id');
+
+            if (!userId) {
+                Swal.fire('Error', 'Please select a user first', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/Group/AddMemberAjax', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({
+                        groupId: groupId,
+                        userId: userId,
+                        __RequestVerificationToken: token
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: 'Member added successfully!',
+                        icon: 'success'
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', result.message || 'Failed to add member', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire('Error', 'An error occurred', 'error');
+            }
+        });
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return (text || '').replace(/[&<>"']/g, m => map[m]);
+        }
+
+        $(document).on('click', '.btn-remove-member', function(e) {
+            e.preventDefault();
+            const userId = $(this).data('userid');
+            const username = $(this).data('username');
+
+            Swal.fire({
+                title: 'Remove Member?',
+                text: `Are you sure you want to remove ${username} from the group?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, Remove',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('/Group/RemoveMemberAjax',
+                        { groupId: groupId, userId: userId, __RequestVerificationToken: token },
+                        function(res) {
+                            if (res.success) {
+                                Swal.fire({
+                                    title: 'Removed!',
+                                    text: 'Member has been removed from the group.',
+                                    icon: 'success'
+                                }).then(() => location.reload());
+                            } else {
+                                Swal.fire('Error', res.message || 'Failed to remove member', 'error');
+                            }
+                        }
+                    );
+                }
+            });
+        });
+
+        $(document).on('click', '.btn-make-admin', function(e) {
+            e.preventDefault();
+            const userId = $(this).data('userid');
+            const username = $(this).data('username');
+
+            Swal.fire({
+                title: 'Make Admin?',
+                text: `Promote ${username} to group admin? They will have full control over the group.`,
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, Make Admin',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('/Group/MakeAdminAjax',
+                        { groupId: groupId, userId: userId, __RequestVerificationToken: token },
+                        function(res) {
+                            if (res.success) {
+                                Swal.fire({
+                                    title: 'Success!',
+                                    text: `${username} is now a group admin.`,
+                                    icon: 'success'
+                                }).then(() => location.reload());
+                            } else {
+                                Swal.fire('Error', res.message || 'Failed to make admin', 'error');
+                            }
+                        }
+                    );
+                }
+            });
+        });
+
+        $(document).on('click', '.btn-demote-admin', function(e) {
+            e.preventDefault();
+            const userId = $(this).data('userid');
+            const username = $(this).data('username');
+
+            Swal.fire({
+                title: 'Remove Admin Role?',
+                text: `Demote ${username} from group admin? They will become a regular member.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ffc107',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, Demote',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('/Group/DemoteAdminAjax',
+                        { groupId: groupId, userId: userId, __RequestVerificationToken: token },
+                        function(res) {
+                            if (res.success) {
+                                Swal.fire({
+                                    title: 'Success!',
+                                    text: `${username} is no longer a group admin.`,
+                                    icon: 'success'
+                                }).then(() => location.reload());
+                            } else {
+                                Swal.fire('Error', res.message || 'Failed to demote admin', 'error');
+                            }
+                        }
+                    );
+                }
+            });
+        });
+
+        $(document).on('click', '.btn-leave-group', function(e) {
+            e.preventDefault();
+
+            Swal.fire({
+                title: 'Leave Group?',
+                text: 'Are you sure you want to leave this group?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, Leave',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('/Group/LeaveGroup',
+                        { __RequestVerificationToken: token },
+                        function(res) {
+                            if (res.success) {
+                                window.location.href = '/Group/Create';
+                            }
+                        }
+                    );
+                }
+            });
+        });
+    </script>
+}
